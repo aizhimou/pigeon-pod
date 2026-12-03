@@ -156,6 +156,43 @@ class RssServiceTest {
   }
 
   @Test
+  void testM4aEnclosureUsesAppleCompatibleMimeType() throws Exception {
+    Channel channel = new Channel();
+    channel.setId("m4aChannel");
+    channel.setTitle("M4A Channel");
+    channel.setSource("YOUTUBE");
+    channel.setDescription("M4A Channel Description");
+
+    Episode episode = Episode.builder()
+        .id("m4aEpisode")
+        .channelId("m4aChannel")
+        .title("M4A Episode")
+        .description("M4A Episode Description")
+        .publishedAt(LocalDateTime.of(2026, 9, 30, 20, 0, 0))
+        .mediaFilePath("/data/audio/m4aEpisode.m4a")
+        .mediaType("audio/aac")
+        .duration("00:30:00")
+        .durationSeconds(1800)
+        .build();
+
+    when(channelService.findChannelByIdentification("m4aChannel")).thenReturn(channel);
+    when(episodeService.getVisibleCompletedEpisodesForChannel(channel))
+        .thenReturn(List.of(episode));
+    when(appBaseUrlResolver.requireBaseUrl()).thenReturn("https://pigeon.example.com");
+    when(mediaService.resolveMediaUrlForRss(eq("https://pigeon.example.com"), eq(episode)))
+        .thenReturn("https://pigeon.example.com/media/m4aEpisode.m4a");
+    when(mediaService.resolveMediaLengthForRss(eq(episode))).thenReturn(1024000L);
+    when(mediaService.getAvailableSubtitles(any())).thenReturn(Collections.emptyList());
+
+    String rssXml = rssService.generateRssFeed("m4aChannel");
+
+    assertTrue(rssXml.contains("type=\"audio/x-m4a\""),
+        "M4A enclosures must use audio/x-m4a");
+    assertFalse(rssXml.contains("type=\"audio/aac\""),
+        "M4A enclosures must not use the raw AAC bitstream type");
+  }
+
+  @Test
   void testEpisodeCoverUsesLocalUrlWhenResolved() throws Exception {
     Channel channel = new Channel();
     channel.setId("ytchannel");
