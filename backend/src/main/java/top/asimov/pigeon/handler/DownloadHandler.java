@@ -174,7 +174,7 @@ public class DownloadHandler {
       if (exitCode == 0) {
         DownloadType downloadType = feedContext.downloadType();
         String extension = (downloadType == DownloadType.VIDEO) ? "mp4" : "m4a";
-        String mimeType = (downloadType == DownloadType.VIDEO) ? "video/mp4" : "audio/aac";
+        String mimeType = (downloadType == DownloadType.VIDEO) ? "video/mp4" : "audio/x-m4a";
 
         Path mediaFilePath = resolveDownloadedMediaPath(
             outputDirPath,

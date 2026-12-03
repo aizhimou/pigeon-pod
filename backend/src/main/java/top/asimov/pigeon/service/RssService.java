@@ -53,6 +53,7 @@ import top.asimov.pigeon.model.entity.Playlist;
 import top.asimov.pigeon.model.entity.SystemConfig;
 import top.asimov.pigeon.util.FeedSourceUrlBuilder;
 import top.asimov.pigeon.util.IndividualVideoPlaylistSupport;
+import top.asimov.pigeon.util.MediaKeyUtil;
 
 @Slf4j
 @Service
@@ -254,11 +255,7 @@ public class RssService {
           continue;
         }
         enclosure.setUrl(audioUrl);
-        // Use the stored media type; fall back to audio/mpeg.
-        // Note: for .m4a files the stored type should be "audio/x-m4a" per Apple's spec.
-        String enclosureType = StringUtils.hasText(episode.getMediaType()) ?
-            episode.getMediaType() : "audio/mpeg";
-        enclosure.setType(enclosureType);
+        enclosure.setType(resolveEnclosureType(episode));
         long fileSize = mediaService.resolveMediaLengthForRss(episode);
         enclosure.setLength(fileSize);
         entry.setEnclosures(Collections.singletonList(enclosure));
@@ -515,6 +512,25 @@ public class RssService {
       throw new RuntimeException(messageSource.getMessage("system.generate.rss.failed",
           null, LocaleContextHolder.getLocale()), e);
     }
+  }
+
+  /**
+   * Resolves the enclosure MIME type from the media file extension.
+   *
+   * <p>Older downloads stored {@code audio/aac} for {@code .m4a} files, which describes a raw AAC
+   * bitstream rather than the MPEG-4 container. Apple's podcast RSS specification expects
+   * {@code audio/x-m4a} for M4A enclosures, so the file extension is authoritative here.
+   */
+  private String resolveEnclosureType(Episode episode) {
+    String extension = MediaKeyUtil.extractExtension(episode.getMediaFilePath());
+    return switch (extension) {
+      case "m4a" -> "audio/x-m4a";
+      case "mp4" -> "video/mp4";
+      case "mp3" -> "audio/mpeg";
+      case "webm" -> "video/webm";
+      default -> StringUtils.hasText(episode.getMediaType())
+          ? episode.getMediaType() : "audio/mpeg";
+    };
   }
 
   private Duration convertToRomeDuration(String isoDuration) {
